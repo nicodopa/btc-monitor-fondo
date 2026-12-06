@@ -7,7 +7,7 @@
      No carga nada externo ni se conecta a ningún otro servidor. Los códigos sha256 fijan el estilo y el programa exactos. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '{{HASH_SCRIPT}}'; style-src '{{HASH_ESTILO}}'; font-src data:; img-src data:; connect-src 'self' wss://ws-feed.exchange.coinbase.com wss://ws.kraken.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Seis señales de la cadena de Bitcoin, calculadas en un nodo propio y ponderadas en un puntaje de 0 a 100, para ver cuántas condiciones de fondo se cumplen hoy.">
+<meta name="description" content="Seis mediciones de la red Bitcoin en un puntaje de 0 a 100, para ver cuántas de las condiciones que acompañaron a los fondos anteriores se cumplen hoy.">
 <title>BTC monitor de fondo: ¿Bitcoin está en zona de fondo?</title>
 <style>{{ESTILO}}</style>
 </head>
@@ -20,7 +20,7 @@
   </header>
 
   <h1>¿Bitcoin está en <em>zona de fondo</em>?</h1>
-  <p class="bajada">Seis señales de la cadena de bloques, calculadas en un nodo propio y ponderadas en un solo puntaje. No predice el precio: muestra cuántas de las condiciones que acompañaron a los fondos anteriores se cumplen hoy.</p>
+  <p class="bajada">Un fondo es el punto más bajo del precio en una caída larga, antes de que vuelva a subir. Solo se reconoce después. Esta página junta seis mediciones tomadas directamente de la red Bitcoin en un solo puntaje. No predice el precio: muestra cuántas de las condiciones que acompañaron a los fondos anteriores se cumplen hoy.</p>
 
   <div class="escena">
     <div class="luz luz-a" aria-hidden="true"></div>
@@ -44,13 +44,13 @@
 
   <section class="seccion" aria-labelledby="t-senales">
     <h2 id="t-senales">Las seis señales</h2>
-    <p>Cada una tiene una zona que en el pasado apareció cerca de los fondos. El punto muestra dónde está hoy.</p>
+    <p>Las seis describen momentos malos para quienes tienen bitcoin; por eso en el pasado aparecieron cerca del punto más bajo. En cada una, la franja verde es su zona de fondo y el punto muestra dónde está hoy.</p>
     <div class="senales" id="senales"></div>
   </section>
 
   <section class="seccion" aria-labelledby="t-calculo">
     <h2 id="t-calculo">Cómo se calcula el puntaje</h2>
-    <p>Cada señal encendida suma su peso. Las que más pesan son las que menos veces se han encendido fuera de un fondo.</p>
+    <p>Cada señal encendida suma sus puntos, hasta 100. Las que más valen son las que menos veces se han encendido lejos de un fondo.</p>
     <dl class="solida tabla" id="tabla"></dl>
   </section>
 
@@ -58,9 +58,9 @@
     <h2 id="t-limites">Qué dice y qué no</h2>
     <ul class="puntos">
       <li class="solida"><b>No es una señal de compra</b>Un puntaje alto dice que hoy se cumplen las condiciones de fondos anteriores. No dice que el precio vaya a subir, ni cuándo.</li>
-      <li class="solida"><b>Las señales pueden durar meses</b>En 2022 varias estuvieron encendidas durante medio año mientras el precio seguía bajando. Encendida no significa terminada.</li>
-      <li class="solida"><b>Son pocos casos</b>Bitcoin ha tenido un puñado de fondos de ciclo. Los umbrales salen de esa historia corta y nada obliga a que se repita.</li>
-      <li class="solida"><b>El precio va en vivo, lo demás cada hora</b>Las señales se calculan cada hora en un nodo propio. Con el precio en vivo solo se recalcula la del costo promedio. Si el nodo se detiene, la página lo avisa arriba.</li>
+      <li class="solida"><b>Las señales pueden durar meses</b>En 2022 varias estuvieron encendidas durante medio año mientras el precio seguía bajando. Que una señal esté encendida no significa que la caída haya terminado.</li>
+      <li class="solida"><b>Son pocos casos</b>Bitcoin ha tenido pocas caídas grandes. Los límites de cada señal salen de esa historia corta y nada obliga a que se repita.</li>
+      <li class="solida"><b>El precio va en vivo, lo demás cada hora</b>Las señales se calculan cada hora en un nodo propio, que es un computador conectado directamente a la red Bitcoin. Con el precio en vivo solo se recalcula la del promedio de compra. Si el nodo se detiene, la página lo avisa arriba.</li>
     </ul>
   </section>
 

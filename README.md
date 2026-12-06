@@ -1,6 +1,6 @@
 # BTC monitor de fondo
 
-¿Bitcoin está en zona de fondo? Seis señales de la cadena de bloques, ponderadas en un puntaje de 0 a 100.
+¿Bitcoin está en zona de fondo? Seis mediciones de la red Bitcoin, combinadas en un puntaje de 0 a 100.
 
 No predice el precio. Muestra cuántas de las condiciones que acompañaron a los fondos anteriores se cumplen hoy.
 
@@ -8,16 +8,16 @@ No predice el precio. Muestra cuántas de las condiciones que acompañaron a los
 
 ## Las señales y sus pesos
 
-| Señal | Se enciende cuando | Peso |
+| Señal | Se enciende cuando | Puntos |
 |---|---|---|
-| Precio bajo el costo promedio | El precio está bajo el costo promedio de toda la red (MVRV menor que 1) | 25 |
-| Los de largo plazo venden en pérdida | Quienes guardaron más de 155 días venden bajo su costo (SOPR de 7 días menor que 1) | 20 |
-| Oferta en pérdida | Más del 40% del bitcoin en circulación está en pérdida | 15 |
-| Mineros apagando máquinas | El poder de cómputo de 30 días cae bajo el de 60 días, o acaba de recuperarse | 15 |
+| Precio bajo el promedio de compra | El precio está por debajo de lo que pagaron en promedio quienes hoy tienen bitcoin (MVRV menor que 1) | 25 |
+| Venden en pérdida quienes compraron hace mucho | Lo que venden quienes compraron hace más de 155 días sale por menos de lo que pagaron (SOPR de 7 días menor que 1) | 20 |
+| Bitcoin en pérdida | Más del 40% del bitcoin que existe vale hoy menos que cuando se movió por última vez | 15 |
+| Mineros apagando máquinas | El poder de cómputo de la red, promedio de 30 días, cae bajo el de 60 días, o acaba de volver a subir | 15 |
 | Ingresos de los mineros | Los mineros ganan menos de la mitad de su promedio anual (Puell menor que 0,5) | 15 |
-| Los de corto plazo venden en pérdida | Quienes compraron hace menos de 155 días venden bajo su costo (SOPR de 7 días menor que 1) | 10 |
+| Venden en pérdida quienes compraron hace poco | Lo que venden quienes compraron hace menos de 155 días sale por menos de lo que pagaron (SOPR de 7 días menor que 1) | 10 |
 
-El puntaje es la suma de los pesos de las señales encendidas. Las reglas están en `src/nucleo.js`, y las usan por igual la página y el exportador.
+Un fondo es el punto más bajo del precio en una caída larga; solo se reconoce después. El puntaje es la suma de los puntos de las señales encendidas: no es una probabilidad. Las reglas están en `src/nucleo.js`, y las usan por igual la página y el exportador.
 
 Una señal sin dato no cuenta: el puntaje se calcula sobre las que sí tienen.
 
@@ -33,7 +33,7 @@ Una señal sin dato no cuenta: el puntaje se calcula sobre las que sí tienen.
 
 Un nodo Bitcoin Core propio recorre la cadena y calcula las señales. Cada hora, un exportador escribe `datos.json` y lo sube a este repositorio. La página lee ese archivo.
 
-El precio va en vivo: la página lo recibe de Coinbase, o de Kraken si el primero no responde. Con ese precio recalcula al instante la señal del costo promedio, que es precio dividido por costo promedio; las demás solo cambian cuando el nodo publica. Si ninguna fuente responde, queda el precio del último dato del nodo.
+El precio va en vivo: la página lo recibe de Coinbase, o de Kraken si el primero no responde. Con ese precio recalcula al instante la señal del promedio de compra, que es el precio dividido por ese promedio; las demás solo cambian cuando el nodo publica. Si ninguna fuente responde, queda el precio del último dato del nodo.
 
 - **El historial de `datos.json` es público.** Cada actualización es un commit: cualquiera puede ver qué decía la página en cada momento.
 - **Solo salen datos de toda la red.** El exportador (`tools/exportar.js`) copia una lista cerrada de campos; nada de una billetera puede pasar.
