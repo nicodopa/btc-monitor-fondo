@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Regla de seguridad: esta página solo puede leer su propio archivo de datos. No se conecta a ningún otro servidor
-     ni carga nada externo. Los códigos sha256 fijan el estilo y el programa exactos. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '{{HASH_SCRIPT}}'; style-src '{{HASH_ESTILO}}'; font-src data:; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<!-- Regla de seguridad: esta página solo puede leer su propio archivo de datos y el precio en vivo de Coinbase o Kraken.
+     No carga nada externo ni se conecta a ningún otro servidor. Los códigos sha256 fijan el estilo y el programa exactos. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '{{HASH_SCRIPT}}'; style-src '{{HASH_ESTILO}}'; font-src data:; img-src data:; connect-src 'self' wss://ws-feed.exchange.coinbase.com wss://ws.kraken.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Seis señales de la cadena de Bitcoin, calculadas en un nodo propio y ponderadas en un puntaje de 0 a 100, para ver cuántas condiciones de fondo se cumplen hoy.">
 <title>BTC monitor de fondo: ¿Bitcoin está en zona de fondo?</title>
@@ -60,12 +60,12 @@
       <li class="solida"><b>No es una señal de compra</b>Un puntaje alto dice que hoy se cumplen las condiciones de fondos anteriores. No dice que el precio vaya a subir, ni cuándo.</li>
       <li class="solida"><b>Las señales pueden durar meses</b>En 2022 varias estuvieron encendidas durante medio año mientras el precio seguía bajando. Encendida no significa terminada.</li>
       <li class="solida"><b>Son pocos casos</b>Bitcoin ha tenido un puñado de fondos de ciclo. Los umbrales salen de esa historia corta y nada obliga a que se repita.</li>
-      <li class="solida"><b>Los datos vienen de un solo nodo</b>Se calculan cada hora en un nodo propio y se publican tal cual. Si ese nodo se detiene, la página lo avisa arriba.</li>
+      <li class="solida"><b>El precio va en vivo, lo demás cada hora</b>Las señales se calculan cada hora en un nodo propio. Con el precio en vivo solo se recalcula la del costo promedio. Si el nodo se detiene, la página lo avisa arriba.</li>
     </ul>
   </section>
 
   <footer class="pie">
-    <p>Esta página solo lee su propio archivo de datos. No usa cookies, no registra visitas y no se conecta a ningún otro servidor: está escrito en la regla de seguridad al inicio del código fuente.</p>
+    <p>Esta página lee su propio archivo de datos y el precio en vivo de Coinbase, o de Kraken si el primero no responde. No usa cookies, no registra visitas y no se conecta a ningún otro servidor: está escrito en la regla de seguridad al inicio del código fuente.</p>
     <p>Código abierto bajo licencia MIT, con el historial completo de los datos publicados: <a href="https://github.com/nicodopa/btc-monitor-fondo" rel="noopener">github.com/nicodopa/btc-monitor-fondo</a>.</p>
     <p>De la misma serie: <a href="https://nicodopa.github.io/btc-alavista/" rel="noopener">BTC a la vista</a>, para revisar si tu bitcoin tiene la clave pública expuesta.</p>
     <p>Información educativa. No es asesoría financiera.</p>

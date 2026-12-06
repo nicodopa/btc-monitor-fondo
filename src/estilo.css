@@ -85,6 +85,8 @@ a { color: var(--dose); text-underline-offset: 3px; }
 
 .tira { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-top: 16px; overflow: hidden; }
 .tira > div { padding: 22px 24px; display: flex; flex-direction: column; gap: 6px; box-shadow: inset 1px 0 0 var(--line), inset 0 1px 0 var(--line); margin: -1px 0 0 -1px; }
+.vivo { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 16px; font-weight: 700; color: var(--dose); }
+.vivo i { width: 8px; height: 8px; border-radius: 999px; background: var(--dose); box-shadow: 0 0 10px rgba(167, 255, 46, 0.9); }
 .figura { font: 500 clamp(21px, 2.6vw, 26px)/1.15 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Señales */
@@ -127,5 +129,7 @@ a { color: var(--dose); text-underline-offset: 3px; }
   .senal h3 { min-height: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .vivo i { animation: pulso 1.8s ease-in-out infinite; }
+  @keyframes pulso { 50% { opacity: 0.35; } }
   .pesos .tramo { transition: background 0.4s ease, box-shadow 0.4s ease; }
 }

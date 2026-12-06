@@ -77,6 +77,16 @@ const Nucleo = (() => {
 
   const horasDesde = (iso, ahora) => (ahora - Date.parse(iso)) / 3600000;
 
-  return { SENALES, evaluar, desdeMonitor, conHistorial, horasDesde };
+  // Con un precio en vivo se recalcula la señal del costo promedio, que es precio dividido por costo promedio.
+  // Las demás señales dependen de recorrer la cadena y solo cambian cuando el nodo publica.
+  function conPrecio(datos, precio) {
+    if (!datos || !(precio >= 1000 && precio <= 10000000)) return datos;
+    const costo = datos.contexto && datos.contexto.costo_promedio;
+    const senales = { ...datos.senales };
+    if (costo > 0 && senales.mvrv != null) senales.mvrv = Number((precio / costo).toFixed(6)); // sin redondear de más: decide de qué lado del umbral queda
+    return { ...datos, precio: Math.round(precio), senales };
+  }
+
+  return { SENALES, evaluar, desdeMonitor, conHistorial, horasDesde, conPrecio };
 })();
 if (typeof module !== "undefined") module.exports = Nucleo;

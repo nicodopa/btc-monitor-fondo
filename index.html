@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Regla de seguridad: esta página solo puede leer su propio archivo de datos. No se conecta a ningún otro servidor
-     ni carga nada externo. Los códigos sha256 fijan el estilo y el programa exactos. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5xSOhgYUF61sekKjM9Tz34ddrboNZH7s44w5/9C8BSE='; style-src 'sha256-1TwlOOaCF+huUK/Q26BaR+knYfXJmTOWvW+tj9GPxPQ='; font-src data:; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<!-- Regla de seguridad: esta página solo puede leer su propio archivo de datos y el precio en vivo de Coinbase o Kraken.
+     No carga nada externo ni se conecta a ningún otro servidor. Los códigos sha256 fijan el estilo y el programa exactos. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Q4qgADCpgBxgajEgOr4IRp4iglkh7+wy09XZdEQtR4Y='; style-src 'sha256-OqOSbYyS5q19RzTCO1RmPIuU9sevHOso1EeerCYhjcw='; font-src data:; img-src data:; connect-src 'self' wss://ws-feed.exchange.coinbase.com wss://ws.kraken.com; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Seis señales de la cadena de Bitcoin, calculadas en un nodo propio y ponderadas en un puntaje de 0 a 100, para ver cuántas condiciones de fondo se cumplen hoy.">
 <title>BTC monitor de fondo: ¿Bitcoin está en zona de fondo?</title>
@@ -96,6 +96,8 @@ a { color: var(--dose); text-underline-offset: 3px; }
 
 .tira { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); margin-top: 16px; overflow: hidden; }
 .tira > div { padding: 22px 24px; display: flex; flex-direction: column; gap: 6px; box-shadow: inset 1px 0 0 var(--line), inset 0 1px 0 var(--line); margin: -1px 0 0 -1px; }
+.vivo { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; line-height: 16px; font-weight: 700; color: var(--dose); }
+.vivo i { width: 8px; height: 8px; border-radius: 999px; background: var(--dose); box-shadow: 0 0 10px rgba(167, 255, 46, 0.9); }
 .figura { font: 500 clamp(21px, 2.6vw, 26px)/1.15 var(--display); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Señales */
@@ -138,6 +140,8 @@ a { color: var(--dose); text-underline-offset: 3px; }
   .senal h3 { min-height: 0; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .vivo i { animation: pulso 1.8s ease-in-out infinite; }
+  @keyframes pulso { 50% { opacity: 0.35; } }
   .pesos .tramo { transition: background 0.4s ease, box-shadow 0.4s ease; }
 }
 </style>
@@ -191,12 +195,12 @@ a { color: var(--dose); text-underline-offset: 3px; }
       <li class="solida"><b>No es una señal de compra</b>Un puntaje alto dice que hoy se cumplen las condiciones de fondos anteriores. No dice que el precio vaya a subir, ni cuándo.</li>
       <li class="solida"><b>Las señales pueden durar meses</b>En 2022 varias estuvieron encendidas durante medio año mientras el precio seguía bajando. Encendida no significa terminada.</li>
       <li class="solida"><b>Son pocos casos</b>Bitcoin ha tenido un puñado de fondos de ciclo. Los umbrales salen de esa historia corta y nada obliga a que se repita.</li>
-      <li class="solida"><b>Los datos vienen de un solo nodo</b>Se calculan cada hora en un nodo propio y se publican tal cual. Si ese nodo se detiene, la página lo avisa arriba.</li>
+      <li class="solida"><b>El precio va en vivo, lo demás cada hora</b>Las señales se calculan cada hora en un nodo propio. Con el precio en vivo solo se recalcula la del costo promedio. Si el nodo se detiene, la página lo avisa arriba.</li>
     </ul>
   </section>
 
   <footer class="pie">
-    <p>Esta página solo lee su propio archivo de datos. No usa cookies, no registra visitas y no se conecta a ningún otro servidor: está escrito en la regla de seguridad al inicio del código fuente.</p>
+    <p>Esta página lee su propio archivo de datos y el precio en vivo de Coinbase, o de Kraken si el primero no responde. No usa cookies, no registra visitas y no se conecta a ningún otro servidor: está escrito en la regla de seguridad al inicio del código fuente.</p>
     <p>Código abierto bajo licencia MIT, con el historial completo de los datos publicados: <a href="https://github.com/nicodopa/btc-monitor-fondo" rel="noopener">github.com/nicodopa/btc-monitor-fondo</a>.</p>
     <p>De la misma serie: <a href="https://nicodopa.github.io/btc-alavista/" rel="noopener">BTC a la vista</a>, para revisar si tu bitcoin tiene la clave pública expuesta.</p>
     <p>Información educativa. No es asesoría financiera.</p>
@@ -281,7 +285,17 @@ const Nucleo = (() => {
 
   const horasDesde = (iso, ahora) => (ahora - Date.parse(iso)) / 3600000;
 
-  return { SENALES, evaluar, desdeMonitor, conHistorial, horasDesde };
+  // Con un precio en vivo se recalcula la señal del costo promedio, que es precio dividido por costo promedio.
+  // Las demás señales dependen de recorrer la cadena y solo cambian cuando el nodo publica.
+  function conPrecio(datos, precio) {
+    if (!datos || !(precio >= 1000 && precio <= 10000000)) return datos;
+    const costo = datos.contexto && datos.contexto.costo_promedio;
+    const senales = { ...datos.senales };
+    if (costo > 0 && senales.mvrv != null) senales.mvrv = Number((precio / costo).toFixed(6)); // sin redondear de más: decide de qué lado del umbral queda
+    return { ...datos, precio: Math.round(precio), senales };
+  }
+
+  return { SENALES, evaluar, desdeMonitor, conHistorial, horasDesde, conPrecio };
 })();
 if (typeof module !== "undefined") module.exports = Nucleo;
 
@@ -361,7 +375,12 @@ if (typeof module !== "undefined") module.exports = Nucleo;
     chip.replaceChildren(el("i"), h > 3 ? `Datos de ${hace}: el nodo no ha actualizado` : `Bloque ${num(datos.bloque)} · ${hace}`);
   }
 
-  function pintar(datos) {
+  let base = null;      // lo último leído de datos.json
+  let vivo = null;      // { precio, fuente, t } del precio en tiempo real
+
+  function pintar(leidos) {
+    const enVivo = vivo && Date.now() - vivo.t < 90000 ? vivo : null;
+    const datos = enVivo ? Nucleo.conPrecio(leidos, enVivo.precio) : leidos;
     const l = Nucleo.evaluar(datos), s = datos.senales, c = datos.contexto || {};
     if (l.puntaje == null) throw new Error("sin señales");
     frescura(datos);
@@ -381,7 +400,7 @@ if (typeof module !== "undefined") module.exports = Nucleo;
 
     const dato = (nombre, valor, nota) => el("div", {}, el("dt", { class: "rotulo" }, nombre), el("dd", { class: "figura" }, valor), nota ? el("dd", { class: "limite" }, nota) : null);
     $("tira").replaceChildren(
-      dato("Precio", usd(datos.precio)),
+      dato("Precio", usd(datos.precio), enVivo ? el("span", { class: "vivo" }, el("i"), `En vivo · ${enVivo.fuente}`) : "Del último dato del nodo"),
       dato("Costo promedio de la red", usd(c.costo_promedio)),
       dato("Costo de los de corto plazo", usd(c.costo_corto_plazo)),
       dato("Costo de los de largo plazo", usd(c.costo_largo_plazo)));
@@ -421,11 +440,51 @@ if (typeof module !== "undefined") module.exports = Nucleo;
     try {
       const r = await fetch("datos.json", { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
       if (!r.ok) throw new Error("http " + r.status);
-      pintar(await r.json());
-    } catch (e) { sinDatos(); }
+      base = await r.json();
+      pintar(base);
+    } catch (e) { if (!base) sinDatos(); }
   }
+
+  // ---------- precio en tiempo real ----------
+  // Se usa la primera fuente; si no entrega nada, se pasa a la siguiente. Si ninguna responde, queda el precio del nodo.
+  const FUENTES = [
+    { nombre: "Coinbase", url: "wss://ws-feed.exchange.coinbase.com", pedir: { type: "subscribe", product_ids: ["BTC-USD"], channels: ["ticker"] },
+      leer: (j) => (j.type === "ticker" ? Number(j.price) : null) },
+    { nombre: "Kraken", url: "wss://ws.kraken.com/v2", pedir: { method: "subscribe", params: { channel: "ticker", symbol: ["BTC/USD"] } },
+      leer: (j) => (j.channel === "ticker" && j.data && j.data[0] ? Number(j.data[0].last) : null) },
+  ];
+  let turno = 0, espera = 0, pendiente = false;
+  function repintar() {
+    if (pendiente || !base) return;
+    pendiente = true;
+    setTimeout(() => { pendiente = false; try { pintar(base); } catch (e) { /* se conserva lo anterior */ } }, 1000); // a lo más una vez por segundo
+  }
+  function conectar() {
+    const f = FUENTES[turno];
+    let ws, llego = false;
+    try { ws = new WebSocket(f.url); } catch (e) { return reintentar(false); }
+    const guardia = setTimeout(() => { if (!llego) ws.close(); }, 10000);
+    ws.onopen = () => ws.send(JSON.stringify(f.pedir));
+    ws.onmessage = (m) => {
+      let p = null;
+      try { p = f.leer(JSON.parse(m.data)); } catch (e) { /* mensaje que no es precio */ }
+      if (!(p > 0)) return;
+      llego = true; espera = 0;
+      if (!vivo || Math.round(vivo.precio) !== Math.round(p) || vivo.fuente !== f.nombre) { vivo = { precio: p, fuente: f.nombre, t: Date.now() }; repintar(); } else vivo.t = Date.now();
+    };
+    ws.onerror = () => {};
+    ws.onclose = () => { clearTimeout(guardia); reintentar(llego); };
+  }
+  function reintentar(habiaLlegado) {
+    if (!habiaLlegado) turno = (turno + 1) % FUENTES.length;
+    espera = Math.min(espera + 1, 6);
+    setTimeout(conectar, 1000 * 2 ** espera);
+  }
+
   cargar();
-  setInterval(cargar, 10 * 60 * 1000); // los datos cambian cada hora: basta con releer cada 10 minutos
+  conectar();
+  setInterval(cargar, 10 * 60 * 1000); // las señales cambian cada hora: basta con releer cada 10 minutos
+  setInterval(() => { if (base) repintar(); }, 30000); // refresca "hace X min" y quita el aviso de en vivo si el precio dejó de llegar
 })();
 </script>
 </body>

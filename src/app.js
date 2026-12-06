@@ -74,7 +74,12 @@
     chip.replaceChildren(el("i"), h > 3 ? `Datos de ${hace}: el nodo no ha actualizado` : `Bloque ${num(datos.bloque)} · ${hace}`);
   }
 
-  function pintar(datos) {
+  let base = null;      // lo último leído de datos.json
+  let vivo = null;      // { precio, fuente, t } del precio en tiempo real
+
+  function pintar(leidos) {
+    const enVivo = vivo && Date.now() - vivo.t < 90000 ? vivo : null;
+    const datos = enVivo ? Nucleo.conPrecio(leidos, enVivo.precio) : leidos;
     const l = Nucleo.evaluar(datos), s = datos.senales, c = datos.contexto || {};
     if (l.puntaje == null) throw new Error("sin señales");
     frescura(datos);
@@ -94,7 +99,7 @@
 
     const dato = (nombre, valor, nota) => el("div", {}, el("dt", { class: "rotulo" }, nombre), el("dd", { class: "figura" }, valor), nota ? el("dd", { class: "limite" }, nota) : null);
     $("tira").replaceChildren(
-      dato("Precio", usd(datos.precio)),
+      dato("Precio", usd(datos.precio), enVivo ? el("span", { class: "vivo" }, el("i"), `En vivo · ${enVivo.fuente}`) : "Del último dato del nodo"),
       dato("Costo promedio de la red", usd(c.costo_promedio)),
       dato("Costo de los de corto plazo", usd(c.costo_corto_plazo)),
       dato("Costo de los de largo plazo", usd(c.costo_largo_plazo)));
@@ -134,9 +139,49 @@
     try {
       const r = await fetch("datos.json", { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
       if (!r.ok) throw new Error("http " + r.status);
-      pintar(await r.json());
-    } catch (e) { sinDatos(); }
+      base = await r.json();
+      pintar(base);
+    } catch (e) { if (!base) sinDatos(); }
   }
+
+  // ---------- precio en tiempo real ----------
+  // Se usa la primera fuente; si no entrega nada, se pasa a la siguiente. Si ninguna responde, queda el precio del nodo.
+  const FUENTES = [
+    { nombre: "Coinbase", url: "wss://ws-feed.exchange.coinbase.com", pedir: { type: "subscribe", product_ids: ["BTC-USD"], channels: ["ticker"] },
+      leer: (j) => (j.type === "ticker" ? Number(j.price) : null) },
+    { nombre: "Kraken", url: "wss://ws.kraken.com/v2", pedir: { method: "subscribe", params: { channel: "ticker", symbol: ["BTC/USD"] } },
+      leer: (j) => (j.channel === "ticker" && j.data && j.data[0] ? Number(j.data[0].last) : null) },
+  ];
+  let turno = 0, espera = 0, pendiente = false;
+  function repintar() {
+    if (pendiente || !base) return;
+    pendiente = true;
+    setTimeout(() => { pendiente = false; try { pintar(base); } catch (e) { /* se conserva lo anterior */ } }, 1000); // a lo más una vez por segundo
+  }
+  function conectar() {
+    const f = FUENTES[turno];
+    let ws, llego = false;
+    try { ws = new WebSocket(f.url); } catch (e) { return reintentar(false); }
+    const guardia = setTimeout(() => { if (!llego) ws.close(); }, 10000);
+    ws.onopen = () => ws.send(JSON.stringify(f.pedir));
+    ws.onmessage = (m) => {
+      let p = null;
+      try { p = f.leer(JSON.parse(m.data)); } catch (e) { /* mensaje que no es precio */ }
+      if (!(p > 0)) return;
+      llego = true; espera = 0;
+      if (!vivo || Math.round(vivo.precio) !== Math.round(p) || vivo.fuente !== f.nombre) { vivo = { precio: p, fuente: f.nombre, t: Date.now() }; repintar(); } else vivo.t = Date.now();
+    };
+    ws.onerror = () => {};
+    ws.onclose = () => { clearTimeout(guardia); reintentar(llego); };
+  }
+  function reintentar(habiaLlegado) {
+    if (!habiaLlegado) turno = (turno + 1) % FUENTES.length;
+    espera = Math.min(espera + 1, 6);
+    setTimeout(conectar, 1000 * 2 ** espera);
+  }
+
   cargar();
-  setInterval(cargar, 10 * 60 * 1000); // los datos cambian cada hora: basta con releer cada 10 minutos
+  conectar();
+  setInterval(cargar, 10 * 60 * 1000); // las señales cambian cada hora: basta con releer cada 10 minutos
+  setInterval(() => { if (base) repintar(); }, 30000); // refresca "hace X min" y quita el aviso de en vivo si el precio dejó de llegar
 })();

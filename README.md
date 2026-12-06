@@ -31,7 +31,9 @@ Una señal sin dato no cuenta: el puntaje se calcula sobre las que sí tienen.
 
 ## De dónde salen los datos
 
-Un nodo Bitcoin Core propio recorre la cadena y calcula las señales. Cada hora, un exportador escribe `datos.json` y lo sube a este repositorio. La página lee ese archivo y nada más.
+Un nodo Bitcoin Core propio recorre la cadena y calcula las señales. Cada hora, un exportador escribe `datos.json` y lo sube a este repositorio. La página lee ese archivo.
+
+El precio va en vivo: la página lo recibe de Coinbase, o de Kraken si el primero no responde. Con ese precio recalcula al instante la señal del costo promedio, que es precio dividido por costo promedio; las demás solo cambian cuando el nodo publica. Si ninguna fuente responde, queda el precio del último dato del nodo.
 
 - **El historial de `datos.json` es público.** Cada actualización es un commit: cualquiera puede ver qué decía la página en cada momento.
 - **Solo salen datos de toda la red.** El exportador (`tools/exportar.js`) copia una lista cerrada de campos; nada de una billetera puede pasar.
@@ -39,7 +41,7 @@ Un nodo Bitcoin Core propio recorre la cadena y calcula las señales. Cada hora,
 
 ## No confíes: verifica
 
-- **Una sola conexión.** La regla de seguridad (CSP) al inicio de `index.html` solo permite leer archivos del mismo sitio. La página no habla con ningún otro servidor.
+- **Lista cerrada de conexiones.** La regla de seguridad (CSP) al inicio de `index.html` solo permite leer archivos del mismo sitio y el precio en vivo de Coinbase o Kraken. La página no habla con ningún otro servidor.
 - **Código fijado.** La misma regla lleva el `sha256` del programa y del estilo.
 - **Armado reproducible.** `index.html` sale de `src/` con `node tools/armar.js`, siempre idéntico. La integración continua lo comprueba en cada cambio.
 - **Sin dependencias.** Todo el código está en este repositorio.

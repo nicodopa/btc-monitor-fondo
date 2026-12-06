@@ -55,5 +55,13 @@ igual("día nuevo y limpieza", h.historial.map((p) => p.fecha), ["2026-12-06", "
 igual("tope del historial", N.conHistorial(d, { historial: Array.from({ length: 800 }, (_, i) => ({ fecha: `2024-${String(1 + (i % 12)).padStart(2, "0")}-${String(1 + (i % 28)).padStart(2, "0")}`, puntaje: 1, precio: 1 })) }, 5).historial.length, 5);
 igual("horas desde", N.horasDesde("2026-12-06T10:00:00Z", Date.parse("2026-12-06T13:30:00Z")), 3.5);
 
+// precio en vivo: mueve el precio y la señal del costo promedio, nada más
+const vivo = N.conPrecio(d, 53000.4);
+igual("precio en vivo", [vivo.precio, vivo.senales.mvrv, vivo.senales.puell, vivo.senales.en_perdida], [53000, 1.016443, 0.581, 0.579]);
+igual("cruzar el costo promedio apaga esa señal", [N.evaluar(d).puntaje, N.evaluar(vivo).puntaje, N.evaluar(N.conPrecio(d, 52142)).puntaje], [85, 60, 85]);
+igual("el original no cambia", [d.precio, d.senales.mvrv], [46694, 0.895]);
+igual("precios absurdos se ignoran", [N.conPrecio(d, 0), N.conPrecio(d, NaN), N.conPrecio(d, 5), N.conPrecio(d, 1e9)].every((x) => x === d), true);
+igual("sin costo promedio solo cambia el precio", [N.conPrecio({ ...d, contexto: {} }, 50000).precio, N.conPrecio({ ...d, contexto: {} }, 50000).senales.mvrv], [50000, 0.895]);
+
 console.log(`${ok} correctas, ${mal} fallas`);
 process.exit(mal ? 1 : 0);
