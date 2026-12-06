@@ -1,0 +1,11 @@
+{
+  "name": "btc-monitor-fondo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Seis señales de la cadena de Bitcoin ponderadas en un puntaje de fondo. Una página que solo lee su propio archivo de datos.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node pruebas/nucleo.test.js",
+    "armar": "node tools/armar.js"
+  }
+}

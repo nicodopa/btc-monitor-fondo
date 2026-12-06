@@ -1,0 +1,142 @@
+/* BTC monitor de fondo: la página. Lee datos.json y lo cuenta en simple. */
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  function el(tag, attrs, ...hijos) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (k === "class") e.className = v; else if (k.startsWith("data-") || k.startsWith("aria-")) e.setAttribute(k, v); else e[k] = v;
+    }
+    for (const h of hijos) if (h != null) e.append(h);
+    return e;
+  }
+  const num = (n, d = 0) => n.toLocaleString("es-CL", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const usd = (n) => (n == null ? "Sin dato" : "US$ " + num(n));
+  const pct = (x) => num(Math.abs(x) * 100, Math.abs(x) < 0.1 ? 1 : 0) + "%";
+  const lado = (v, bajo, sobre) => (v < 1 ? `${pct(1 - v)} ${bajo}` : `${pct(v - 1)} ${sobre}`);
+
+  // ---------- qué muestra cada señal ----------
+  // escala: [mínimo, máximo] de la regla; umbral: dónde empieza la zona; zonaBaja: la zona queda a la izquierda del umbral
+  const FICHA = {
+    mvrv: {
+      nombre: "Precio bajo el costo promedio", corto: "Costo promedio", regla: "El precio está bajo el costo promedio de toda la red (MVRV menor que 1)",
+      valor: (s) => num(s.mvrv, 2), unidad: "MVRV", escala: [0.5, 2.5], umbral: 1, zonaBaja: true, posicion: (s) => s.mvrv, limite: "Zona de fondo: bajo 1,00",
+      texto: (s, c) => `El precio está ${lado(s.mvrv, "por debajo", "por encima")} de lo que la red pagó en promedio por su bitcoin${c.costo_promedio ? `, ${usd(c.costo_promedio)}` : ""}.`,
+    },
+    lth_sopr7: {
+      nombre: "Los de largo plazo venden en pérdida", corto: "Largo plazo", regla: "Quienes guardaron más de 155 días venden bajo su costo (SOPR de 7 días menor que 1)",
+      valor: (s) => num(s.lth_sopr7, 2), unidad: "SOPR, 7 días", escala: [0.6, 1.6], umbral: 1, zonaBaja: true, posicion: (s) => s.lth_sopr7, limite: "Zona de fondo: bajo 1,00",
+      texto: (s) => `Quienes guardaron su bitcoin más de 155 días lo están vendiendo ${lado(s.lth_sopr7, "por debajo", "por encima")} de lo que pagaron. Cuando venden en pérdida es la señal clásica de rendición.`,
+    },
+    en_perdida: {
+      nombre: "Oferta en pérdida", corto: "En pérdida", regla: "Más del 40% del bitcoin en circulación está en pérdida",
+      valor: (s) => num(s.en_perdida * 100, 0) + "%", unidad: "de la oferta", escala: [0, 1], umbral: 0.4, zonaBaja: false, posicion: (s) => s.en_perdida, limite: "Zona de fondo: sobre 40%",
+      texto: (s) => `El ${num(s.en_perdida * 100, 0)}% del bitcoin en circulación se movió por última vez a un precio más alto que el de hoy.`,
+    },
+    mineros: {
+      nombre: "Mineros apagando máquinas", corto: "Mineros", regla: "El poder de cómputo de 30 días cae bajo el de 60 días, o acaba de recuperarse",
+      valor: (s) => (s.mineros.razon >= 1 ? "+" : "−") + num(Math.abs(s.mineros.razon - 1) * 100, 1) + "%", unidad: "30 días contra 60", escala: [0.9, 1.1], umbral: 1, zonaBaja: true, posicion: (s) => s.mineros.razon,
+      limite: "Zona de fondo: bajo 0%, o recién recuperado",
+      texto: (s) => s.mineros.estado === "capitulacion" ? "El poder de cómputo promedio de los últimos 30 días está bajo el de 60 días: hay mineros que dejaron de ser rentables y se desconectaron."
+        : s.mineros.estado === "recuperacion" ? "El poder de cómputo volvió a crecer hace pocos días, después de una caída. Esa recuperación ha solido llegar cerca de los fondos."
+        : "El poder de cómputo sigue creciendo: no hay mineros rindiéndose.",
+    },
+    puell: {
+      nombre: "Ingresos de los mineros", corto: "Ingresos mineros", regla: "Los mineros ganan menos de la mitad de su promedio anual (múltiplo de Puell menor que 0,5)",
+      valor: (s) => num(s.puell, 2), unidad: "Puell", escala: [0, 2.5], umbral: 0.5, zonaBaja: true, posicion: (s) => s.puell, limite: "Zona de fondo: bajo 0,50",
+      texto: (s) => `Los mineros ganan hoy ${lado(s.puell, "menos", "más")} que su promedio del último año.`,
+    },
+    sth_sopr7: {
+      nombre: "Los de corto plazo venden en pérdida", corto: "Corto plazo", regla: "Quienes compraron hace menos de 155 días venden bajo su costo (SOPR de 7 días menor que 1)",
+      valor: (s) => num(s.sth_sopr7, 2), unidad: "SOPR, 7 días", escala: [0.6, 1.6], umbral: 1, zonaBaja: true, posicion: (s) => s.sth_sopr7, limite: "Zona de fondo: bajo 1,00",
+      texto: (s) => `Quienes compraron hace menos de 155 días están vendiendo ${lado(s.sth_sopr7, "por debajo", "por encima")} de lo que pagaron. Es la señal que más seguido se enciende.`,
+    },
+  };
+  const VEREDICTO = {
+    fondo: "Casi todas las señales de fondo están encendidas",
+    varias: "Varias señales de fondo están encendidas",
+    algunas: "Algunas señales de fondo están encendidas",
+    lejos: "Las señales de fondo están apagadas",
+  };
+  const ACLARACION = {
+    fondo: "Hoy se cumplen las condiciones que acompañaron a los fondos anteriores. Eso ya ha durado meses otras veces, con el precio todavía bajando: es una lectura del momento, no una señal de compra.",
+    varias: "Se cumple una parte importante de las condiciones de fondos anteriores, pero no todas. Es una lectura del momento, no una señal de compra.",
+    algunas: "Se cumplen pocas de las condiciones de fondos anteriores. Es una lectura del momento, no una predicción.",
+    lejos: "Hoy casi no se cumplen las condiciones de fondos anteriores. Eso no dice si el precio va a subir o bajar.",
+  };
+
+  // ---------- pintado ----------
+  function frescura(datos) {
+    const h = Nucleo.horasDesde(datos.actualizado, Date.now());
+    const chip = $("frescura");
+    const hace = h < 1 ? `hace ${Math.max(1, Math.round(h * 60))} min` : h < 48 ? `hace ${Math.round(h)} h` : `hace ${Math.round(h / 24)} días`;
+    chip.className = "chip " + (h > 3 ? "chip-aviso" : "chip-fuera");
+    chip.replaceChildren(el("i"), h > 3 ? `Datos de ${hace}: el nodo no ha actualizado` : `Bloque ${num(datos.bloque)} · ${hace}`);
+  }
+
+  function pintar(datos) {
+    const l = Nucleo.evaluar(datos), s = datos.senales, c = datos.contexto || {};
+    if (l.puntaje == null) throw new Error("sin señales");
+    frescura(datos);
+    $("puntaje").textContent = String(l.puntaje);
+    $("veredicto").textContent = VEREDICTO[l.nivel];
+    $("aclaracion").textContent = ACLARACION[l.nivel];
+    const conteo = $("conteo");
+    conteo.className = "chip " + (l.encendidas ? "chip-zona" : "chip-fuera");
+    conteo.replaceChildren(el("i"), `${l.encendidas} de ${l.disponibles} señales en zona`);
+
+    // barra ponderada: cada tramo mide lo que pesa su señal
+    $("pesos").replaceChildren(...l.senales.map((x) => {
+      const tramo = el("div", { "data-estado": x.estado }, el("div", { class: "tramo" }), el("div", { class: "nombre" }, FICHA[x.id].corto, el("small", {}, `Peso ${x.peso}`)));
+      tramo.style.flex = `${x.peso} 1 0`;
+      return tramo;
+    }));
+
+    const dato = (nombre, valor, nota) => el("div", {}, el("dt", { class: "rotulo" }, nombre), el("dd", { class: "figura" }, valor), nota ? el("dd", { class: "limite" }, nota) : null);
+    $("tira").replaceChildren(
+      dato("Precio", usd(datos.precio)),
+      dato("Costo promedio de la red", usd(c.costo_promedio)),
+      dato("Costo de los de corto plazo", usd(c.costo_corto_plazo)),
+      dato("Costo de los de largo plazo", usd(c.costo_largo_plazo)));
+
+    $("senales").replaceChildren(...l.senales.map((x) => {
+      const f = FICHA[x.id];
+      const cab = el("div", { class: "senal-arriba" },
+        el("span", { class: "chip " + (x.estado === "zona" ? "chip-zona" : "chip-fuera") }, el("i"), x.estado === "zona" ? "En zona de fondo" : x.estado === "fuera" ? "Fuera de zona" : "Sin dato"),
+        el("span", { class: "rotulo" }, `Peso ${x.peso}`));
+      const tarjeta = el("article", { class: "cristal senal", "data-estado": x.estado }, cab, el("h3", {}, f.nombre));
+      if (x.estado === "sin-dato") { tarjeta.append(el("p", {}, "El nodo todavía no tiene datos suficientes para esta señal. No cuenta en el puntaje.")); return tarjeta; }
+      const [min, max] = f.escala, a = (v) => Math.min(1, Math.max(0, (v - min) / (max - min))) * 100;
+      const zona = el("div", { class: "zona" }), punto = el("div", { class: "punto" });
+      zona.style.left = (f.zonaBaja ? 0 : a(f.umbral)) + "%";
+      zona.style.width = (f.zonaBaja ? a(f.umbral) : 100 - a(f.umbral)) + "%";
+      punto.style.left = Math.min(98, Math.max(2, a(f.posicion(s)))) + "%";
+      tarjeta.append(
+        el("div", { class: "valor" }, el("b", {}, f.valor(s)), el("span", { class: "rotulo" }, f.unidad)),
+        el("div", { class: "regla", "aria-hidden": "true" }, zona, punto),
+        el("div", { class: "limite" }, f.limite),
+        el("p", {}, f.texto(s, c)));
+      if (x.provisional) tarjeta.append(el("p", {}, el("strong", {}, "Dato provisional. "), `El nodo lleva ${datos.dias_sopr} días midiendo esta señal; con menos de 30 puede moverse mucho.`));
+      return tarjeta;
+    }));
+
+    $("tabla").replaceChildren(...l.senales.map((x) => el("div", {}, el("dt", {}, FICHA[x.id].nombre), el("dd", {}, FICHA[x.id].regla), el("dd", { class: "peso" }, String(x.peso)))));
+  }
+
+  function sinDatos() {
+    $("frescura").className = "chip chip-aviso";
+    $("frescura").replaceChildren(el("i"), "Sin datos");
+    $("veredicto").textContent = "No pude leer los datos";
+    $("aclaracion").textContent = "El archivo de datos no está disponible en este momento. Vuelve a cargar la página en unos minutos.";
+  }
+
+  async function cargar() {
+    try {
+      const r = await fetch("datos.json", { cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer" });
+      if (!r.ok) throw new Error("http " + r.status);
+      pintar(await r.json());
+    } catch (e) { sinDatos(); }
+  }
+  cargar();
+  setInterval(cargar, 10 * 60 * 1000); // los datos cambian cada hora: basta con releer cada 10 minutos
+})();
