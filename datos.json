@@ -1,29 +1,29 @@
 {
  "version": 1,
- "actualizado": "2026-12-09T00:09:23Z",
- "bloque": 979348,
- "precio": 47365,
+ "actualizado": "2026-12-09T01:09:37Z",
+ "bloque": 979353,
+ "precio": 47384,
  "senales": {
   "mvrv": 0.917,
-  "en_perdida": 0.566,
+  "en_perdida": 0.565,
   "sth_sopr7": 0.965,
-  "lth_sopr7": 0.799,
+  "lth_sopr7": 0.798,
   "mineros": {
    "estado": "capitulacion",
-   "razon": 0.9725
+   "razon": 0.9775
   },
   "puell": 0.601
  },
  "contexto": {
-  "costo_promedio": 51675,
-  "costo_corto_plazo": 64471,
-  "costo_largo_plazo": 47611
+  "costo_promedio": 51674,
+  "costo_corto_plazo": 64463,
+  "costo_largo_plazo": 47610
  },
  "provisional": [
   "sth_sopr7",
   "lth_sopr7"
  ],
- "dias_sopr": 20,
+ "dias_sopr": 21,
  "historial": [
   {
    "fecha": "2026-12-06",
@@ -43,7 +43,7 @@
   {
    "fecha": "2026-12-09",
    "puntaje": 85,
-   "precio": 47365
+   "precio": 47384
   }
  ]
 }
