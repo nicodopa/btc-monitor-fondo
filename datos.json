@@ -1,16 +1,16 @@
 {
  "version": 1,
- "actualizado": "2026-12-11T03:25:06Z",
- "bloque": 979638,
- "precio": 46601,
+ "actualizado": "2026-12-11T04:25:51Z",
+ "bloque": 979641,
+ "precio": 46912,
  "senales": {
-  "mvrv": 0.906,
-  "en_perdida": 0.576,
+  "mvrv": 0.912,
+  "en_perdida": 0.575,
   "sth_sopr7": 0.959,
   "lth_sopr7": 0.853,
   "mineros": {
    "estado": "capitulacion",
-   "razon": 0.9805
+   "razon": 0.9804
   },
   "puell": 0.613
  },
@@ -53,7 +53,7 @@
   {
    "fecha": "2026-12-11",
    "puntaje": 85,
-   "precio": 46601
+   "precio": 46912
   }
  ]
 }
