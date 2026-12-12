@@ -1,8 +1,8 @@
 {
  "version": 1,
- "actualizado": "2026-12-12T10:33:48Z",
- "bloque": 979801,
- "precio": 47718,
+ "actualizado": "2026-12-12T11:34:03Z",
+ "bloque": 979805,
+ "precio": 47732,
  "senales": {
   "mvrv": 0.933,
   "en_perdida": 0.516,
@@ -10,7 +10,7 @@
   "lth_sopr7": 0.842,
   "mineros": {
    "estado": "capitulacion",
-   "razon": 0.9809
+   "razon": 0.9813
   },
   "puell": 0.513
  },
@@ -58,7 +58,7 @@
   {
    "fecha": "2026-12-12",
    "puntaje": 85,
-   "precio": 47718
+   "precio": 47732
   }
  ]
 }
