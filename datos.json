@@ -1,6 +1,6 @@
 {
  "version": 1,
- "actualizado": "2026-12-31T20:14:36Z",
+ "actualizado": "2026-12-31T21:14:47Z",
  "bloque": 981683,
  "precio": 49295,
  "senales": {
@@ -12,7 +12,7 @@
    "estado": "capitulacion",
    "razon": 0.9609
   },
-  "puell": 0.342
+  "puell": 0.343
  },
  "contexto": {
   "costo_promedio": 49585,
